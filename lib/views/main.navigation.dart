@@ -50,8 +50,8 @@ class _MainNavigationState extends State<MainNavigation> {
           ),
           // Tombol Tab Favorites
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite),
-            label: 'Favorites',
+            icon: Icon(Icons.shopping_cart),
+            label: 'Cart',
           ),
           // Tombol Tab Profile
           BottomNavigationBarItem(

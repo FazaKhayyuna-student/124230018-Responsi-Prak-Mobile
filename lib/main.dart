@@ -34,7 +34,7 @@ class MyApp extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (context) => MainViewModel(),
       child: MaterialApp(
-        title: 'MyAnimeArchive',
+        title: 'PRODUCTT',
         theme: ThemeData(
           primarySwatch: Colors.purple, // Tema warna
           scaffoldBackgroundColor: const Color(0xFFF0F2F5), // Warna latar

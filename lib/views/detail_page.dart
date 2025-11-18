@@ -1,37 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:my_anime_archive/models/product.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:my_anime_archive/models/anime.dart';
 import 'package:my_anime_archive/viewmodels/main_view_model.dart';
 
 class DetailPage extends StatelessWidget {
-  final Anime anime;
+  final Product product;
 
-  const DetailPage({super.key, required this.anime});
+  const DetailPage({super.key, required this.product});
 
   @override
   Widget build(BuildContext context) {
     // Kita 'watch' di sini agar icon love bisa update
     final viewModel = context.watch<MainViewModel>();
-    final bool isFavorited = viewModel.isFavorite(anime.malId);
+    final bool isFavorited = viewModel.isFavorite(product.id);
+    final bool isInCart = viewModel.isInCart(product.id);
 
     return Scaffold(
       // Kita ganti body biasa dengan CustomScrollView
       body: CustomScrollView(
         slivers: [
           // 1. Ini adalah AppBar yang bisa kolaps
-          _buildSliverAppBar(context, anime, isFavorited, viewModel),
+          _buildSliverAppBar(
+              context, product, isFavorited, isInCart, viewModel),
 
           // 2. Ini adalah konten (Sinopsis, Score)
-          _buildSliverContent(context, anime),
+          _buildSliverContent(context, product),
+
+          // 3. Add to Cart button
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  viewModel.addToCart(product);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${product.title} added to cart!'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.shopping_cart),
+                label: const Text('Add to Cart'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isInCart ? Colors.grey : Colors.purple,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
   // WIDGET BARU: untuk membuat AppBar
-  Widget _buildSliverAppBar(BuildContext context, Anime anime, bool isFavorited,
-      MainViewModel viewModel) {
+  Widget _buildSliverAppBar(BuildContext context, Product product,
+      bool isFavorited, bool isInCart, MainViewModel viewModel) {
     return SliverAppBar(
       // Tinggi AppBar saat 'terbuka' penuh
       expandedHeight: 350.0,
@@ -46,12 +75,11 @@ class DetailPage extends StatelessWidget {
         IconButton(
           icon: Icon(
             isFavorited ? Icons.favorite : Icons.favorite_border,
-            color: isFavorited ? Colors.red : Colors.white, // Border putih
+            color: isFavorited ? Colors.red : Colors.white,
           ),
           onPressed: () {
-            // 'listen: false' karena di dalam fungsi
             Provider.of<MainViewModel>(context, listen: false)
-                .toggleFavorite(anime);
+                .toggleFavorite(product);
           },
         ),
       ],
@@ -60,7 +88,7 @@ class DetailPage extends StatelessWidget {
       flexibleSpace: FlexibleSpaceBar(
         // Judul yang akan mengecil
         title: Text(
-          anime.title,
+          product.title,
           style: const TextStyle(
             fontSize: 16,
             // Beri bayangan agar teks terbaca di atas gambar
@@ -74,9 +102,9 @@ class DetailPage extends StatelessWidget {
         background:
             // 3. INI ADALAH HERO ANIMATION
             Hero(
-          tag: anime.malId, // Tag harus unik, kita pakai ID anime
+          tag: product.id, // Tag harus unik, kita pakai ID anime
           child: CachedNetworkImage(
-            imageUrl: anime.imageUrl,
+            imageUrl: product.image,
             fit: BoxFit.cover, // Wajib agar memenuhi header
             placeholder: (context, url) => Container(color: Colors.grey[200]),
             errorWidget: (context, url, error) =>
@@ -88,7 +116,7 @@ class DetailPage extends StatelessWidget {
   }
 
   // WIDGET BARU: untuk membuat konten 'sheet'
-  Widget _buildSliverContent(BuildContext context, Anime anime) {
+  Widget _buildSliverContent(BuildContext context, Product product) {
     // 'SliverToBoxAdapter' adalah jembatan
     // antara 'sliver' dan 'widget' biasa (seperti Container)
     return SliverToBoxAdapter(
@@ -128,7 +156,7 @@ class DetailPage extends StatelessWidget {
                   avatar: const Icon(Icons.star,
                       color: Colors.deepOrange, size: 20),
                   label: Text(
-                    "Score: ${anime.score}",
+                    "Score: ${product.rating}",
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   backgroundColor: Colors.deepOrange.withValues(alpha: 0.1),
@@ -141,31 +169,31 @@ class DetailPage extends StatelessWidget {
                   avatar:
                       const Icon(Icons.security, color: Colors.blue, size: 20),
                   label: Text(
-                    anime.rating,
+                    product.rating.toString(),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   backgroundColor: Colors.blue.withValues(alpha: 0.1),
                 ),
 
-                // Chip Episodes
-                if (anime.episodes != null)
-                  Chip(
-                    avatar: const Icon(Icons.tv, color: Colors.green, size: 20),
-                    label: Text(
-                      "${anime.episodes} Episodes",
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    backgroundColor: Colors.green.withValues(alpha: 0.1),
-                  ),
+                // // Chip Episodes
+                // if (product.episodes != null)
+                //   Chip(
+                //     avatar: const Icon(Icons.tv, color: Colors.green, size: 20),
+                //     label: Text(
+                //       "${anime.episodes} Episodes",
+                //       style: const TextStyle(fontWeight: FontWeight.bold),
+                //     ),
+                //     backgroundColor: Colors.green.withValues(alpha: 0.1),
+                //   ),
 
-                // Chip Genres (Looping)
-                ...anime.genres.map((genre) => Chip(
-                      label: Text(
-                        genre,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                      backgroundColor: Colors.grey.shade200,
-                    )),
+                // // Chip Genres (Looping)
+                // ...anime.genres.map((genre) => Chip(
+                //       label: Text(
+                //         genre,
+                //         style: const TextStyle(fontWeight: FontWeight.w500),
+                //       ),
+                //       backgroundColor: Colors.grey.shade200,
+                //     )),
               ],
             ),
             const SizedBox(height: 20),
@@ -182,9 +210,9 @@ class DetailPage extends StatelessWidget {
 
             // Teks Sinopsis (Isi)
             Text(
-              anime.synopsis.isEmpty
+              product.description.isEmpty
                   ? "No synopsis available."
-                  : anime.synopsis,
+                  : product.description,
               style: const TextStyle(
                 fontSize: 16,
                 height: 1.5, // Jarak antar baris

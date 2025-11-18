@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:my_anime_archive/viewmodels/main_view_model.dart';
-import 'package:my_anime_archive/models/anime.dart';
+import 'package:my_anime_archive/models/product.dart';
 import 'package:my_anime_archive/views/detail_page.dart';
 
-// Enum untuk Sort (tidak berubah)
+// Enum untuk Sort
 enum SortCriteria { none, score, title }
 
 class HomePage extends StatefulWidget {
@@ -16,7 +16,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  // Semua state dan controller ini tidak berubah
   final _searchController = TextEditingController();
   String _searchQuery = "";
   SortCriteria _sortCriteria = SortCriteria.none;
@@ -40,16 +39,15 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  // Semua fungsi logika ini tidak berubah
   void _fetchData() {
-    Provider.of<MainViewModel>(context, listen: false).fetchTopAnime();
+    Provider.of<MainViewModel>(context, listen: false).fetchProducts();
   }
 
-  void _goToDetail(Anime anime) {
+  void _goToDetail(Product product) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DetailPage(anime: anime),
+        builder: (context) => DetailPage(product: product),
       ),
     );
   }
@@ -64,15 +62,15 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final viewModel = context.watch<MainViewModel>();
 
-    // Logika Search & Sort (tidak berubah)
-    List<Anime> displayedList = List.from(viewModel.topAnimeList);
+    // Logika Search & Sort
+    List<Product> displayedList = List.from(viewModel.productList);
     if (_searchQuery.isNotEmpty) {
-      displayedList = displayedList.where((anime) {
-        return anime.title.toLowerCase().contains(_searchQuery.toLowerCase());
+      displayedList = displayedList.where((product) {
+        return product.title.toLowerCase().contains(_searchQuery.toLowerCase());
       }).toList();
     }
     if (_sortCriteria == SortCriteria.score) {
-      displayedList.sort((a, b) => b.score.compareTo(a.score));
+      displayedList.sort((a, b) => b.rating.compareTo(a.rating));
     } else if (_sortCriteria == SortCriteria.title) {
       displayedList.sort((a, b) => a.title.compareTo(b.title));
     }
@@ -83,7 +81,7 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.white,
         elevation: 1,
         title: Text(
-          'Top Anime',
+          'Products',
           style: TextStyle(
             color: Colors.grey[900],
             fontWeight: FontWeight.w700,
@@ -105,16 +103,13 @@ class _HomePageState extends State<HomePage> {
           Expanded(
             child: viewModel.isLoading && _searchQuery.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : _buildAnimeGrid(displayedList),
+                : _buildProductGrid(displayedList),
           ),
         ],
       ),
     );
   }
 
-  // --- WIDGET HELPER ---
-
-  // Search Bar - polished design
   Widget _buildSearchBar() {
     return Material(
       elevation: 2,
@@ -124,7 +119,7 @@ class _HomePageState extends State<HomePage> {
         controller: _searchController,
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Cari judul anime...',
+          hintText: 'Cari produk...',
           prefixIcon: Icon(Icons.search, color: Colors.grey[700]),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
@@ -146,7 +141,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Sort Buttons - using ChoiceChip for cleaner look
   Widget _buildSortButtons() {
     final primary = Theme.of(context).colorScheme.primary;
 
@@ -166,7 +160,7 @@ class _HomePageState extends State<HomePage> {
           onSelected: (_) => _setSortCriteria(SortCriteria.title),
         ),
         ChoiceChip(
-          label: const Text('By Score'),
+          label: const Text('By Rating'),
           selected: _sortCriteria == SortCriteria.score,
           selectedColor: primary,
           onSelected: (_) => _setSortCriteria(SortCriteria.score),
@@ -175,85 +169,76 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // --- INI PERUBAHAN BESARNYA ---
-
-  // 1. FUNGSI INI MENGGANTIKAN '_buildAnimeList'
-  Widget _buildAnimeGrid(List<Anime> animeList) {
-    if (animeList.isEmpty) {
+  Widget _buildProductGrid(List<Product> productList) {
+    if (productList.isEmpty) {
       return const Center(
         child: Text(
-          "Tidak ada anime ditemukan.",
+          "Tidak ada produk ditemukan.",
           style: TextStyle(fontSize: 16, color: Colors.grey),
         ),
       );
     }
 
-    // GANTI DARI LISTVIEW KE GRIDVIEW
     return GridView.builder(
       padding: const EdgeInsets.all(10.0),
-
-      // Definisikan layout grid
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2, // 2 kolom, ini akan terlihat jauh lebih baik
-        childAspectRatio: 0.65, // Rasio Lebar:Tinggi (untuk poster)
-        crossAxisSpacing: 10, // Jarak horizontal
-        mainAxisSpacing: 10, // Jarak vertikal
+        crossAxisCount: 2,
+        childAspectRatio: 0.65,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
       ),
-
-      itemCount: animeList.length,
+      itemCount: productList.length,
       itemBuilder: (context, index) {
-        final anime = animeList[index];
-        // 2. Kita panggil 'widget card' kustom baru
-        return _buildAnimeCard(anime);
+        final product = productList[index];
+        return _buildProductCard(product);
       },
     );
   }
 
-  // 3. WIDGET BARU UNTUK MEMBUAT KARTU GRID YANG CANTIK
-  Widget _buildAnimeCard(Anime anime) {
+  Widget _buildProductCard(Product product) {
     return Card(
-      // Card styling
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      clipBehavior: Clip.antiAlias, // Penting agar gambar tidak 'bocor'
-
-      // InkWell agar bisa diklik dan ada efek ripple
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          _goToDetail(anime); // Aksi klik
+          _goToDetail(product);
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // --- BAGIAN POSTER ---
             Expanded(
               child: CachedNetworkImage(
-                imageUrl: anime.imageUrl,
-                fit: BoxFit.cover, // Wajib agar poster memenuhi frame
+                imageUrl: product.image,
+                fit: BoxFit.cover,
                 placeholder: (context, url) =>
                     Container(color: Colors.grey[200]),
                 errorWidget: (context, url, error) =>
                     const Icon(Icons.broken_image, size: 50),
               ),
             ),
-
-            // --- BAGIAN INFO TEKS ---
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Judul
                   Text(
-                    anime.title,
+                    product.title,
                     style: const TextStyle(fontWeight: FontWeight.bold),
-                    maxLines: 2, // Maksimal 2 baris
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  // Score
                   Text(
-                    "Score: ${anime.score.toString()}",
+                    "\$${product.price.toStringAsFixed(2)}",
+                    style: TextStyle(
+                      color: Colors.green[700],
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    "⭐ ${product.rating.toStringAsFixed(1)}",
                     style: TextStyle(color: Colors.grey[700], fontSize: 12),
                   ),
                 ],

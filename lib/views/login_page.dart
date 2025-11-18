@@ -79,7 +79,7 @@ class _LoginPageState extends State<LoginPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                "MyAnimeArchive",
+                "PRODUCTT",
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_anime_archive/models/anime.dart';
+import 'package:my_anime_archive/models/product.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:my_anime_archive/viewmodels/main_view_model.dart';
@@ -29,19 +29,19 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 
   // 3. Fungsi untuk navigasi ke Halaman Detail
-  void _goToDetail(Anime anime) {
+  void _goToDetail(Product product) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DetailPage(anime: anime),
+        builder: (context) => DetailPage(product: product),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // 4. 'Tonton' (watch) daftar favorit dari ViewModel
-    final favoriteList = context.watch<MainViewModel>().favoriteList;
+    // 4. 'Tonton' (watch) daftar cart dari ViewModel
+    final cartList = context.watch<MainViewModel>().cartList;
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -49,7 +49,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
         backgroundColor: Colors.white,
         elevation: 1,
         title: Text(
-          'My Favorites',
+          'Cart (${cartList.length})',
           style: TextStyle(
             color: Colors.grey[900],
             fontWeight: FontWeight.w700,
@@ -57,24 +57,24 @@ class _FavoritesPageState extends State<FavoritesPage> {
           ),
         ),
       ),
-      body: favoriteList.isEmpty
+      body: cartList.isEmpty
           ? const Center(
               child: Text(
-                "Anda belum punya anime favorit.",
+                "Anda belum punya product di cart.",
                 style: TextStyle(fontSize: 16, color: Colors.grey),
               ),
             )
-          : _buildFavoriteList(favoriteList),
+          : _buildCartList(cartList),
     );
   }
 
   // 6. Widget untuk membangun List
-  Widget _buildFavoriteList(List<Anime> animeList) {
+  Widget _buildCartList(List<Product> productList) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-      itemCount: animeList.length,
+      itemCount: productList.length,
       itemBuilder: (context, index) {
-        final anime = animeList[index];
+        final product = productList[index];
 
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
@@ -83,7 +83,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () => _goToDetail(anime),
+            onTap: () => _goToDetail(product),
             child: Padding(
               padding: const EdgeInsets.all(10.0),
               child: Row(
@@ -92,7 +92,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: CachedNetworkImage(
-                      imageUrl: anime.imageUrl,
+                      imageUrl: product.image,
                       width: 86,
                       height: 120,
                       fit: BoxFit.cover,
@@ -115,7 +115,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          anime.title,
+                          product.title,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -124,13 +124,22 @@ class _FavoritesPageState extends State<FavoritesPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 8),
+                        Text(
+                          '\$${product.price.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: Colors.green[700],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             Icon(Icons.star,
                                 size: 14, color: Colors.amber[700]),
                             const SizedBox(width: 4),
                             Text(
-                              'Score: ${anime.score}',
+                              'Rating: ${product.rating}',
                               style: TextStyle(
                                 color: Colors.grey[700],
                                 fontSize: 12,
@@ -141,7 +150,28 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.close,
+                            color: Colors.red, size: 20),
+                        onPressed: () {
+                          Provider.of<MainViewModel>(context, listen: false)
+                              .removeFromCart(product.id);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content:
+                                  Text('${product.title} removed from cart'),
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        },
+                      ),
+                      const Icon(Icons.chevron_right,
+                          color: Colors.grey, size: 20),
+                    ],
+                  ),
                 ],
               ),
             ),

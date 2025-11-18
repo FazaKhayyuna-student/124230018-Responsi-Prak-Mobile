@@ -1,11 +1,11 @@
 import 'dart:io'; // Dibutuhkan untuk Tipe data 'File'
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart'; // Untuk ambil gambar
+import 'package:my_anime_archive/models/product.dart';
 import 'package:path_provider/path_provider.dart'; // Untuk cari folder
 import 'package:path/path.dart' as p; // Untuk gabung path file
 
 // Import services dan models kita
-import 'package:my_anime_archive/models/anime.dart';
 import 'package:my_anime_archive/models/user.dart';
 import 'package:my_anime_archive/services/api_service.dart';
 import 'package:my_anime_archive/services/hive_service.dart';
@@ -21,8 +21,9 @@ class MainViewModel extends ChangeNotifier {
   User? _currentUser;
   bool _isLoading = false;
   bool _isLoadingSession = true;
-  List<Anime> _topAnimeList = [];
-  List<Anime> _favoriteList = [];
+  List<Product> _productList = [];
+  List<Product> _favoriteList = [];
+  List<Product> _cartList = []; // Cart items
 
   // --- STATE BARU UNTUK FOTO PROFIL ---
   String? _profileImagePath;
@@ -31,8 +32,10 @@ class MainViewModel extends ChangeNotifier {
   User? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   bool get isLoadingSession => _isLoadingSession;
-  List<Anime> get topAnimeList => _topAnimeList;
-  List<Anime> get favoriteList => _favoriteList;
+  List<Product> get productList => _productList;
+  List<Product> get favoriteList => _favoriteList;
+  List<Product> get cartList => _cartList;
+  int get cartCount => _cartList.length;
 
   // --- GETTER BARU ---
   String? get profileImagePath => _profileImagePath;
@@ -102,7 +105,8 @@ class MainViewModel extends ChangeNotifier {
     // --- TAMBAHKAN INI ---
     _profileImagePath = null; // Hapus path foto dari state
     _favoriteList = []; // Kosongkan favorit
-    _topAnimeList = []; // Kosongkan list anime
+    _cartList = []; // Kosongkan cart
+    _productList = []; // Kosongkan list produk
     notifyListeners(); // Update UI (akan kembali ke halaman login)
   }
 
@@ -150,15 +154,46 @@ class MainViewModel extends ChangeNotifier {
     notifyListeners(); // Beritahu UI untuk update foto
   }
 
+  // === FUNGSI LOGIKA (Cart) ===
+
+  Future<void> addToCart(Product product) async {
+    if (!_cartList.any((item) => item.id == product.id)) {
+      _cartList.add(product);
+      print('✅ Added ${product.title} to cart (Total: ${_cartList.length})');
+      notifyListeners();
+    } else {
+      print('⚠️  ${product.title} sudah ada di cart');
+    }
+  }
+
+  Future<void> removeFromCart(int productId) async {
+    _cartList.removeWhere((item) => item.id == productId);
+    print('🗑️  Item removed from cart');
+    notifyListeners();
+  }
+
+  bool isInCart(int productId) {
+    return _cartList.any((item) => item.id == productId);
+  }
+
+  Future<void> clearCart() async {
+    _cartList.clear();
+    print('🗑️  Cart cleared');
+    notifyListeners();
+  }
+
   // === FUNGSI LOGIKA (Anime & Favorit) ===
 
-  Future<void> fetchTopAnime() async {
+  Future<void> fetchProducts() async {
     _isLoading = true;
     notifyListeners();
     try {
-      _topAnimeList = await _apiService.getTopAnime();
+      print('🔄 Fetching products from API...');
+      _productList = await _apiService.getProducts();
+      print('✅ Successfully loaded ${_productList.length} products');
     } catch (e) {
-      print(e); // Handle error
+      print('❌ Error loading products: $e');
+      print(e.toString());
     }
     _isLoading = false;
     notifyListeners();
@@ -169,20 +204,20 @@ class MainViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggleFavorite(Anime anime) async {
+  Future<void> toggleFavorite(Product product) async {
     // Toggle di SharedPreferences
-    await _sessionService.toggleFavorite(anime);
+    await _sessionService.toggleFavorite(product);
 
     // Update state favorit secara lokal
-    if (isFavorite(anime.malId)) {
-      _favoriteList.removeWhere((fav) => fav.malId == anime.malId);
+    if (isFavorite(product.id)) {
+      _favoriteList.removeWhere((fav) => fav.id == product.id);
     } else {
-      _favoriteList.add(anime);
+      _favoriteList.add(product);
     }
     notifyListeners(); // Update UI (terutama icon love)
   }
 
-  bool isFavorite(int animeId) {
-    return _favoriteList.any((anime) => anime.malId == animeId);
+  bool isFavorite(int productId) {
+    return _favoriteList.any((product) => product.id == productId);
   }
 }

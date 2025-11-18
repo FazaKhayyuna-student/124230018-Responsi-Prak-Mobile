@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'package:my_anime_archive/models/product.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:my_anime_archive/models/anime.dart'; // Model Anime
 
 class SessionService {
   final String _sessionKey = 'user_session'; // Untuk menyimpan username
@@ -49,7 +49,7 @@ class SessionService {
   // === Bagian Anime Favorit (INI KODE LAMA TAPI WAJIB ADA) ===
 
   // Ambil daftar favorit
-  Future<List<Anime>> getFavorites() async {
+  Future<List<Product>> getFavorites() async {
     final prefs = await SharedPreferences.getInstance();
     // Ambil list of string JSON
     final List<String> favoritesJson = prefs.getStringList(_favoritesKey) ?? [];
@@ -57,29 +57,29 @@ class SessionService {
     // Ubah kembali dari string JSON ke objek Anime
     return favoritesJson.map((jsonString) {
       // Kita pakai json.decode di sini (dari 'dart:convert')
-      return Anime.fromJsonString(json.decode(jsonString));
+      return Product.fromJson(json.decode(jsonString));
     }).toList();
   }
 
   // Cek apakah anime sudah ada di favorit (untuk icon love)
-  Future<bool> isFavorite(int animeId) async {
+  Future<bool> isFavorite(int productid) async {
     final favorites = await getFavorites();
-    return favorites.any((anime) => anime.malId == animeId);
+    return favorites.any((product) => product.id == productid);
   }
 
   // Tambah/Hapus dari favorit (toggle)
-  Future<bool> toggleFavorite(Anime anime) async {
+  Future<bool> toggleFavorite(Product product) async {
     final prefs = await SharedPreferences.getInstance();
-    List<Anime> favorites = await getFavorites();
+    List<Product> favorites = await getFavorites();
     bool isCurrentlyFavorite = false; // Status baru setelah di-toggle
 
-    if (favorites.any((fav) => fav.malId == anime.malId)) {
+    if (favorites.any((fav) => fav.id == product.id)) {
       // Jika sudah ada, hapus
-      favorites.removeWhere((fav) => fav.malId == anime.malId);
+      favorites.removeWhere((fav) => fav.id == product.id);
       isCurrentlyFavorite = false;
     } else {
       // Jika belum ada, tambahkan
-      favorites.add(anime);
+      favorites.add(product);
       isCurrentlyFavorite = true;
     }
 
